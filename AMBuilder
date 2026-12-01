@@ -46,7 +46,7 @@ for manifest in config.sdk_manifests:
 compiler.defines += ['META_IS_SOURCE2', 'SERVER_FIXES_VERSION="{}"'.format(version)]
 config.SdkHelpers.configureCxx(builder, plugin, sdk)
 plugin.sources += [os.path.join(root, 'src', path) for path in [
-  'plugin.cpp', 'module.cpp',
+  'plugin.cpp', 'module.cpp', 'slot_guard.cpp',
   'core/config.cpp', 'core/pattern.cpp', 'core/rules.cpp', 'core/vtable.cpp',
   'fixes/players.cpp', 'fixes/slow_animation.cpp', 'fixes/crashes.cpp', 'fixes/game.cpp',
   'fixes/network.cpp', 'fixes/steam_ban.cpp', 'fixes/entities.cpp',

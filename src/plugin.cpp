@@ -3,6 +3,7 @@
 #include "fixes/all.h"
 #include "schema.h"
 #include "signatures.h"
+#include "slot_guard.h"
 
 #include <engine2/igameresourceservice.h>
 #include <engine2/ivengineserver2.h>
@@ -65,6 +66,21 @@ bool ServerFixes::Load(PluginId id, ISmmAPI *ismm, char *error, size_t maxlen, b
 	GET_V_IFACE_CURRENT(GetEngineFactory, g_pSchemaSystem, ISchemaSystem, SCHEMASYSTEM_INTERFACE_VERSION);
 	GET_V_IFACE_CURRENT(GetEngineFactory, g_pGameResourceServiceServer, IGameResourceService, GAMERESOURCESERVICESERVER_INTERFACE_VERSION);
 	GET_V_IFACE_CURRENT(GetEngineFactory, g_pNetworkServerService, INetworkServerService, NETWORKSERVERSERVICE_INTERFACE_VERSION);
+
+	// A CS2 update that inserts a CSource2Server virtual moves GameFrame (CS2 2000950: slot 19 to 20). A hook on the
+	// compiled slot then lands on another function and crashes the server, so load only when the slot is proven.
+	const int frame_slot = KHook::GetVtableIndex(&ISource2Server::GameFrame);
+	const slot_guard::proof frame = slot_guard::check_live(g_pSource2Server, frame_slot, slot_guard::k_game_frame);
+	if (!frame.compiled)
+	{
+		if (frame.slot >= 0)
+			std::snprintf(error, maxlen, "This CS2 version moved GameFrame from slot %d to %d, so Server Fixes needs an update",
+				frame_slot, frame.slot);
+		else
+			std::snprintf(error, maxlen, "%s GameFrame (slot %d), so Server Fixes cannot hook it safely",
+				frame.foreign ? "Another plugin replaced" : "This CS2 version changed", frame_slot);
+		return false;
+	}
 
 	// Any pointer into a library finds it; an interface's vtable lives in its library's read-only data.
 	std::string why;
