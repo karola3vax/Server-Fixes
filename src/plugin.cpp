@@ -100,7 +100,15 @@ bool ServerFixes::Load(PluginId id, ISmmAPI *ismm, char *error, size_t maxlen, b
 	LoadFixes(config);
 
 	game_frame_.Add(g_pSource2Server);
-	startup_server_.Add(g_pNetworkServerService);
+	// StartupServer has no anchor of its own on Linux: two anchored functions around it that hold their compiled
+	// slots prove it did not move (slot_guard.h). Without the proof demo_record cannot raise maxplayers.
+	if (slot_guard::bracketed_live(g_pNetworkServerService, KHook::GetVtableIndex(&INetworkServerService::StartupServer),
+			{KHook::GetVtableIndex(&INetworkServerService::Init), slot_guard::k_network_service_init},
+			{KHook::GetVtableIndex(&INetworkServerService::PrintSpawnGroupStatus), slot_guard::k_spawn_group_status}))
+		startup_server_.Add(g_pNetworkServerService);
+	else
+		META_CONPRINTF("[SERVER_FIXES] This CS2 version moved the server start function, so demo_record cannot raise "
+			"maxplayers until Server Fixes is updated. Technical detail for support: slot guard.\n");
 	hooks_added_ = true;
 	// Created here, not with CON_COMMAND_F: ConVar_Unregister empties the SDK's list of static commands,
 	// and after `meta unload` + `meta load` the dynamic linker can hand back the same library image, whose

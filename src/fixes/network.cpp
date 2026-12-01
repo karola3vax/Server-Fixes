@@ -14,6 +14,7 @@
 #include "all.h"
 #include "core/rules.h"
 #include "players.h"
+#include "slot_guard.h"
 
 #include <engine2/gamesessionconfiguration.h>
 #include <engine2/ivengineserver2.h>
@@ -103,6 +104,15 @@ public:
 		holder_.vtable = reinterpret_cast<void *>(context.engine.FindVTable("CServerSideClient", error));
 		if (!holder_.vtable)
 			return false;
+		// ProcessVoiceData has no anchor of its own: two anchored functions around it that hold their compiled
+		// slots prove it did not move (slot_guard.h).
+		if (!slot_guard::bracketed_live(&holder_, KHook::GetVtableIndex(&CServerSideClientBase::ProcessVoiceData),
+				{KHook::GetVtableIndex(&CServerSideClientBase::Create), slot_guard::k_client_create},
+				{KHook::GetVtableIndex(&CServerSideClientBase::UpdateUserSettings), slot_guard::k_client_update_user_settings}))
+		{
+			error = "this CS2 version moved CServerSideClient::ProcessVoiceData (slot guard)";
+			return false;
+		}
 		hook_ = std::make_unique<Hook>(&CServerSideClientBase::ProcessVoiceData, this, &VoiceFlood::ProcessVoiceDataPre, nullptr);
 		hook_->AddGlobal(reinterpret_cast<CServerSideClientBase *>(&holder_));
 		Log("hooked CServerSideClient::ProcessVoiceData on vtable %p", holder_.vtable);
@@ -188,6 +198,15 @@ public:
 		holder_.vtable = reinterpret_cast<void *>(context.engine.FindVTable("CServerSideClient", error));
 		if (!holder_.vtable)
 			return false;
+		// Disconnect has no anchor of its own: CheckConnect right after it holding its compiled slot proves nothing
+		// before it moved (slot_guard.h bracket from the table start).
+		if (!slot_guard::bracketed_live(&holder_, KHook::GetVtableIndex(&CServerSideClientBase::Disconnect),
+				{slot_guard::k_table_start, nullptr},
+				{KHook::GetVtableIndex(&CServerSideClientBase::CheckConnect), slot_guard::k_client_check_connect}))
+		{
+			error = "this CS2 version moved CServerSideClient::Disconnect (slot guard)";
+			return false;
+		}
 		hook_ = std::make_unique<Hook>(&CServerSideClientBase::Disconnect, this, &DemoRecord::DisconnectPre, nullptr);
 		hook_->AddGlobal(reinterpret_cast<CServerSideClientBase *>(&holder_));
 		Log("hooked CServerSideClient::Disconnect on vtable %p, tv_enable is %s", holder_.vtable, TvEnabled() ? "on" : "off");
