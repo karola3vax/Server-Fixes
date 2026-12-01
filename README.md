@@ -59,7 +59,7 @@ The build runs in Valve's Steam Runtime 3 "sniper" SDK, so the plugin runs on th
 python tools/check_signatures.py <server>/game/csgo/bin/linuxsteamrt64/libserver.so
 ```
 
-Every code signature in `src/signatures.h` must match exactly once; the script names any that don't. The plugin runs the same check on the running server at load (one summary line, plus every signature that failed) and in `server_fixes_status`. Schema fields (offsets) are read from CS2 itself at load and need no update.
+Every code signature in `src/signatures.h` must match exactly once; the script names any that don't. The plugin runs the same check on the running server at load (one summary line, plus every signature that failed) and in `server_fixes_status`. Schema fields (offsets) are read from CS2 itself at load and need no update. The hooked game functions are checked before they are hooked too: if an update moved the game frame, the plugin does not load; if it moved the server start or the client's voice or disconnect function, only the fix that needs it turns off, with a message.
 
 ## Checking the server browser
 
