@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3 (2026-12-01)
+
+- A CS2 update that moves the game's frame function no longer crashes the server. Server Fixes checks the function before it hooks it; if it moved, the plugin does not load and the console says why.
+- If a CS2 update moves a function that `voice_flood`, `demo_record` or another fix hooks, that fix stays off with a console message instead of risking a crash.
+- Built on the current s2sdk; the local SDK patch for CS2 build 2000950 is gone.
+- THIRD_PARTY_NOTICES: cs2kz-metamod is AGPL-3.0, not GPL-3.0.
+
 ## 1.0.2 (2026-11-24)
 
 - Fixes server crashes on the CS2 update of November 23, 2026 (build 2000950). 1.0.1 does not work on this build.
