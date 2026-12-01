@@ -72,3 +72,5 @@ Asks the server what the server browser sees (A2S_INFO and A2S_PLAYER) and passe
 ## License
 
 GPL-3.0 (`LICENSE`). The fixes follow GameFixes_mm by Slynx, which follows CS2Fixes and ServerListPlayersFix; see `THIRD_PARTY_NOTICES.md`.
+
+Made by karola3vax. For paid CS2 server protection, see CS2AC (anti-cheat) and CS2FOW (anti-wallhack) at [karola3vax.com](https://karola3vax.com).
