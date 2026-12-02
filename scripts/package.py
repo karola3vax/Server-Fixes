@@ -19,6 +19,8 @@ FILES = {
     "addons/metamod/server_fixes.vdf": ROOT / "configs/server_fixes.vdf",
     BINARY: ROOT / "dist" / BINARY,
     "addons/server_fixes/server_fixes.cfg": ROOT / "configs/server_fixes.cfg",
+    "addons/server_fixes/LICENSE": ROOT / "LICENSE",
+    "addons/server_fixes/THIRD_PARTY_NOTICES.md": ROOT / "THIRD_PARTY_NOTICES.md",
 }
 
 
