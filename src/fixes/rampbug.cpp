@@ -3,7 +3,8 @@
 // redone from a small offset along the last plane the player was known to be on; CategorizePosition gets the
 // same treatment on the way down a ramp, and landing on a slope keeps its speed. It lessens rampbugs, it does
 // not end them. CS2KZ's fix, as carried by CS2Fixes-RampbugFix and then GameFixes_mm (GPL-3.0), whose logic
-// this follows line for line.
+// this follows line for line. CS2KZ's code is AGPL-3.0, so the AGPL-3.0 terms, including its network-use section,
+// apply to this file (THIRD_PARTY_NOTICES.md).
 //
 // The game's own TryPlayerMove now pushes the end point off a single hit plane (Valve's own mitigation), so
 // putting our walk back over the game's ("tryplayermove_override") is off by default; the walk still runs,
