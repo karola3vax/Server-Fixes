@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `demo_record` no longer asks for a 65th player slot on a 64-slot server.
+- `slow_animation`: when the reload of an empty server fails, the next map keeps its full time limit.
+- `team_limit` finds the game rules again on every map, also when a CS2 update moved the server start function.
+
 ## 1.0.3 (2026-12-01)
 
 - A CS2 update that moves the game's frame function no longer crashes the server. Server Fixes checks the function before it hooks it; if it moved, the plugin does not load and the console says why.

@@ -225,6 +225,11 @@ public:
 	{
 		if (!TvEnabled())
 			return;
+		if (config.max_clients() >= 64) // CS2 has 64 player slots, and the other fixes count on that
+		{
+			Log("maxplayers is already %u, so GOTV gets no extra slot", config.max_clients());
+			return;
+		}
 		// The engine reads max_clients after this Pre hook, so GOTV's slot comes on top of the player count.
 		Log("GOTV is on, maxplayers %u -> %u for its slot", config.max_clients(), config.max_clients() + 1);
 		config.set_max_clients(config.max_clients() + 1);

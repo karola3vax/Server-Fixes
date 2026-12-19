@@ -54,9 +54,7 @@ public:
 		return true;
 	}
 
-	void Unload() override { game_rules_ = nullptr; }
-
-	void OnStartupServer(GameSessionConfiguration_t &, const char *) override { game_rules_ = nullptr; } // new map, new rules
+	void Unload() override { proxy_ = CEntityHandle(); }
 
 	void OnGameFrame() override
 	{
@@ -75,22 +73,28 @@ public:
 private:
 	void *GameRules()
 	{
-		if (game_rules_)
-			return game_rules_;
 		CGameEntitySystem *entities = GameEntitySystem();
 		if (!entities)
 			return nullptr;
+		// Looked up every frame: the rules are freed at a map change, and the plugin may not see one (StartupServer's guard).
+		const auto is_rules = [](CEntityInstance *entity)
+		{
+			return entity && entity->m_pEntity && entity->m_pEntity->GetClassname()
+				&& std::strcmp(entity->m_pEntity->GetClassname(), "cs_gamerules") == 0;
+		};
+		if (CEntityInstance *proxy = proxy_.IsValid() ? entities->GetEntityInstance(proxy_) : nullptr; is_rules(proxy))
+			return schema::Field<void *>(proxy, rules_);
 		for (CEntityIdentity *identity = entities->m_EntityList.m_pFirstActiveEntity; identity; identity = identity->m_pNext)
 		{
 			if (!identity->m_pInstance || std::strcmp(identity->GetClassname(), "cs_gamerules") != 0)
 				continue;
-			game_rules_ = schema::Field<void *>(identity->m_pInstance, rules_);
-			break;
+			proxy_ = identity->m_EHandle;
+			return schema::Field<void *>(identity->m_pInstance, rules_);
 		}
-		return game_rules_;
+		return nullptr;
 	}
 
-	void *game_rules_ = nullptr;
+	CEntityHandle proxy_;
 	std::ptrdiff_t rules_ = -1, max_t_ = -1, max_ct_ = -1, spawns_t_ = -1, spawns_ct_ = -1;
 };
 
