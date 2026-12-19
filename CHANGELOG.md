@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.4 (2026-12-19)
 
 - `demo_record` no longer asks for a 65th player slot on a 64-slot server.
 - `slow_animation`: when the reload of an empty server fails, the next map keeps its full time limit.
