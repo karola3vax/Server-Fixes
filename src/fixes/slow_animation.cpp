@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <optional>
@@ -43,12 +44,24 @@ public:
 		return true;
 	}
 
+	void Unload() override
+	{
+		RestoreOriginalTimelimit();
+		pending_timelimit_.reset();
+		restore_timelimit_ = false;
+	}
+
 	void OnStartupServer(GameSessionConfiguration_t &, const char *map) override
 	{
-		// Only the reload asked for below gets the old limit: if it failed, the next map is an ordinary one.
+		// Only the reload asked for below gets the old limit: if it failed, or the map changed
+		// normally, restore the original mp_timelimit before the next map's cfg runs.
 		restore_timelimit_ = pending_timelimit_.has_value() && std::strcmp(map, map_) == 0
 			&& Clock::now() - reload_asked_ < std::chrono::minutes(2);
-		if (!restore_timelimit_) pending_timelimit_.reset();
+		if (!restore_timelimit_)
+		{
+			pending_timelimit_.reset();
+			RestoreOriginalTimelimit();
+		}
 		std::snprintf(map_, sizeof(map_), "%s", map);
 		map_start_ = Clock::now();
 		next_check_ = map_start_ + interval_;
@@ -63,9 +76,12 @@ public:
 			ConVarRefAbstract timelimit("mp_timelimit");
 			if (timelimit.IsValidRef())
 			{
+				if (!saved_timelimit_.has_value())
+					saved_timelimit_ = timelimit.GetFloat();
 				const float value = std::max(*pending_timelimit_, 0.1f);
 				Log("restoring the rest of the timelimit: mp_timelimit %.1f", value);
 				timelimit.SetFloat(value);
+				applied_timelimit_ = value;
 			}
 			pending_timelimit_.reset();
 		}
@@ -99,10 +115,20 @@ public:
 
 		ConVarRefAbstract timelimit("mp_timelimit");
 		const float limit = timelimit.IsValidRef() ? timelimit.GetFloat() : 0.0f;
+		// If an admin or cfg changed mp_timelimit since our last carry-over, adopt the new baseline.
+		if (applied_timelimit_.has_value() && std::fabs(limit - *applied_timelimit_) >= 0.001f)
+		{
+			saved_timelimit_.reset();
+			applied_timelimit_.reset();
+		}
 		reload_asked_ = now;
 		pending_timelimit_.reset();
 		if (limit > 0.0f)
-			pending_timelimit_ = limit - std::chrono::duration<float, std::ratio<60>>(now - map_start_).count();
+		{
+			const float remaining = limit - std::chrono::duration<float, std::ratio<60>>(now - map_start_).count();
+			if (remaining > 0.0f)
+				pending_timelimit_ = remaining;
+		}
 		if (g_pEngineServer->IsMapValid(map_))
 		{
 			Log("server empty, reloading %s", map_);
@@ -119,6 +145,24 @@ public:
 	}
 
 private:
+	void RestoreOriginalTimelimit()
+	{
+		if (!saved_timelimit_.has_value())
+			return;
+		if (g_pCVar != nullptr)
+		{
+			ConVarRefAbstract timelimit("mp_timelimit");
+			if (timelimit.IsValidRef() && (!applied_timelimit_.has_value()
+					|| std::fabs(timelimit.GetFloat() - *applied_timelimit_) < 0.001f))
+			{
+				Log("restoring original mp_timelimit %.1f", *saved_timelimit_);
+				timelimit.SetFloat(*saved_timelimit_);
+			}
+		}
+		saved_timelimit_.reset();
+		applied_timelimit_.reset();
+	}
+
 	Players players_;
 	std::chrono::seconds interval_{1800};
 	Clock::time_point next_check_{};
@@ -126,6 +170,8 @@ private:
 	char map_[256] = "";
 	Clock::time_point reload_asked_{};
 	std::optional<float> pending_timelimit_; // what was left when the reload was asked for
+	std::optional<float> saved_timelimit_;   // original mp_timelimit before carry-over lowered it
+	std::optional<float> applied_timelimit_; // last carry-over value written to mp_timelimit
 	bool restore_timelimit_ = false;
 };
 
